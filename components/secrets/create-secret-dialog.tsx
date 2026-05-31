@@ -17,7 +17,8 @@ export function CreateSecretDialog() {
 
   const form = useForm({
     defaultValues: { name: "", value: "", contentType: "", expiresOn: "", notBefore: "", enabled: true },
-    validators: { onSubmit: createSecretSchema },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    validators: { onSubmit: createSecretSchema as any },
     onSubmit: async ({ value }) => {
       try {
         await create.mutateAsync({
