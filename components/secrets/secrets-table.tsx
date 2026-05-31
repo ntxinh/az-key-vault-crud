@@ -45,6 +45,7 @@ export function SecretsTable({ data }: { data: SecretSummary[] }) {
     [selected, toggleSelected],
   );
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's known React Compiler incompatibility
   const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() });
 
   return (

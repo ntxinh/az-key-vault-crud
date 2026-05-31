@@ -33,7 +33,7 @@ export const useUiStore = create<UiState>((set) => ({
   toggleSelected: (name) =>
     set((st) => {
       const next = new Set(st.selected);
-      next.has(name) ? next.delete(name) : next.add(name);
+      if (next.has(name)) next.delete(name); else next.add(name);
       return { selected: next };
     }),
   clearSelected: () => set({ selected: new Set() }),
@@ -43,7 +43,7 @@ export const useUiStore = create<UiState>((set) => ({
   toggleRevealed: (name) =>
     set((st) => {
       const next = new Set(st.revealed);
-      next.has(name) ? next.delete(name) : next.add(name);
+      if (next.has(name)) next.delete(name); else next.add(name);
       return { revealed: next };
     }),
 }));

@@ -89,7 +89,7 @@ export function EditSecretForm({ secret }: { secret: SecretSummary }) {
       <Button type="submit" className="self-start" disabled={update.isPending}>
         {update.isPending ? "Saving…" : "Save properties"}
       </Button>
-      <p className="text-xs text-muted">To change the value, create a new version from "+ New Secret" with the same name.</p>
+      <p className="text-xs text-muted">To change the value, create a new version from &quot;+ New Secret&quot; with the same name.</p>
     </form>
   );
 }
