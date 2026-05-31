@@ -11,6 +11,7 @@ export function getSecretClient(): SecretClient {
     env.AZURE_TENANT_ID,
     env.AZURE_CLIENT_ID,
     env.AZURE_CLIENT_SECRET,
+    { additionallyAllowedTenants: ["*"] },
   );
   cached = new SecretClient(vaultUrl, credential);
   return cached;
