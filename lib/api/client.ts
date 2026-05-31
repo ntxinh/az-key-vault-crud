@@ -5,14 +5,10 @@ export const api = ky.create({
   retry: 0,
   hooks: {
     beforeError: [
-      async ({ error }) => {
+      ({ error }) => {
         if (isHTTPError(error)) {
-          try {
-            const body = (await error.response.clone().json()) as { error?: string };
-            if (body?.error) error.message = body.error;
-          } catch {
-            /* keep default message */
-          }
+          const data = error.data as { error?: string } | undefined;
+          if (data?.error) error.message = data.error;
         }
         return error;
       },
