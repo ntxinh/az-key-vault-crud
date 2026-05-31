@@ -1,0 +1,104 @@
+"use client";
+import { useMemo } from "react";
+import { useSecrets, useDeleteSecret } from "@/lib/queries/secrets";
+import { useUiStore, type FilterTab } from "@/lib/store/ui";
+import { Button } from "@/components/ui/button";
+import { SecretsTable, statusOf } from "./secrets-table";
+import { CreateSecretDialog } from "./create-secret-dialog";
+import { SecretDetailDrawer } from "./secret-detail-drawer";
+import { DeletedSecretsPanel } from "./deleted-secrets-panel";
+import { useToasts } from "@/components/ui/toast";
+
+const TABS: { key: FilterTab; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "enabled", label: "Enabled" },
+  { key: "disabled", label: "Disabled" },
+  { key: "expired", label: "Expired" },
+  { key: "deleted", label: "Deleted" },
+];
+
+export function SecretsDashboard() {
+  const { data: secrets = [], isLoading, error } = useSecrets();
+  const { search, setSearch, filter, setFilter, selected, clearSelected, setCreateOpen } = useUiStore();
+  const del = useDeleteSecret();
+  const push = useToasts((s) => s.push);
+
+  const filtered = useMemo(() => {
+    return secrets
+      .filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
+      .filter((s) => {
+        if (filter === "all") return true;
+        if (filter === "enabled") return statusOf(s) === "enabled";
+        if (filter === "disabled") return statusOf(s) === "disabled";
+        if (filter === "expired") return statusOf(s) === "expired";
+        return true;
+      });
+  }, [secrets, search, filter]);
+
+  async function bulkDelete() {
+    const names = [...selected];
+    for (const name of names) {
+      try {
+        await del.mutateAsync(name);
+      } catch (e) {
+        push(e instanceof Error ? e.message : `Failed to delete ${name}`, "error");
+      }
+    }
+    push(`Deleted ${names.length} secret(s)`);
+    clearSelected();
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-on-dark">Secrets</h1>
+        <Button onClick={() => setCreateOpen(true)}>+ New Secret</Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search secrets"
+          className="h-10 w-64 rounded-lg bg-surface-card-dark px-4 text-sm text-on-dark placeholder:text-muted"
+        />
+        <div className="flex gap-1">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setFilter(t.key)}
+              className={`rounded-md px-3 py-1.5 text-sm ${
+                filter === t.key ? "bg-surface-elevated-dark text-on-dark" : "text-muted hover:text-on-dark"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {selected.size > 0 && filter !== "deleted" && (
+        <div className="flex items-center gap-4 rounded-lg bg-surface-elevated-dark px-4 py-3">
+          <span className="text-sm text-body">{selected.size} selected</span>
+          <Button variant="danger" className="h-8 px-4" onClick={bulkDelete} disabled={del.isPending}>
+            Delete selected
+          </Button>
+          <Button variant="tertiary" className="h-8" onClick={clearSelected}>Clear</Button>
+        </div>
+      )}
+
+      {filter === "deleted" ? (
+        <DeletedSecretsPanel />
+      ) : error ? (
+        <p className="text-trading-down">{error instanceof Error ? error.message : "Failed to load"}</p>
+      ) : isLoading ? (
+        <p className="text-muted">Loading…</p>
+      ) : (
+        <SecretsTable data={filtered} />
+      )}
+
+      <CreateSecretDialog />
+      <SecretDetailDrawer />
+    </div>
+  );
+}
