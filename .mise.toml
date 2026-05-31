@@ -1,0 +1,14 @@
+[tools]
+node = "22"
+
+[tasks.dev]
+run = "npm run dev"
+
+[tasks.build]
+run = "npm run build"
+
+[tasks.lint]
+run = "npm run lint"
+
+[tasks.typecheck]
+run = "npx tsc --noEmit"
