@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSecrets, useDeleteSecret, fetchExport } from "@/lib/queries/secrets";
 import { useUiStore, type FilterTab } from "@/lib/store/ui";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export function SecretsDashboard() {
   const { search, setSearch, filter, setFilter, selected, clearSelected, setCreateOpen, setImportOpen } = useUiStore();
   const del = useDeleteSecret();
   const push = useToasts((s) => s.push);
+  const [isExporting, setIsExporting] = useState(false);
 
   const filtered = useMemo(() => {
     return secrets
@@ -51,6 +52,7 @@ export function SecretsDashboard() {
 
   async function handleExport() {
     if (!window.confirm("Export will download all secret VALUES in plaintext. Continue?")) return;
+    setIsExporting(true);
     try {
       const data = await fetchExport();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -63,6 +65,8 @@ export function SecretsDashboard() {
       push(`Exported ${data.length} secret(s)`);
     } catch (e) {
       push(e instanceof Error ? e.message : "Export failed", "error");
+    } finally {
+      setIsExporting(false);
     }
   }
 
@@ -71,7 +75,9 @@ export function SecretsDashboard() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-on-dark">Secrets</h1>
         <div className="flex gap-3">
-          <Button variant="secondary" onClick={handleExport}>Export</Button>
+          <Button variant="secondary" onClick={handleExport} disabled={isExporting}>
+            {isExporting ? "Exporting…" : "Export"}
+          </Button>
           <Button variant="secondary" onClick={() => setImportOpen(true)}>Import</Button>
           <Button onClick={() => setCreateOpen(true)}>+ New Secret</Button>
         </div>
