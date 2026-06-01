@@ -103,7 +103,8 @@ export function usePurgeSecret() {
 }
 
 export async function fetchExport(): Promise<ExportEntry[]> {
-  return api.get("secrets/export").json<ExportEntry[]>();
+  // Export fetches every secret value server-side; allow more time than the ky default (10s).
+  return api.get("secrets/export", { timeout: 60_000 }).json<ExportEntry[]>();
 }
 
 export function useImportSecrets() {

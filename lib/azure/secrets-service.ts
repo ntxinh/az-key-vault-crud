@@ -165,13 +165,21 @@ export async function purgeDeletedSecret(name: string): Promise<void> {
   await client.purgeDeletedSecret(name);
 }
 
+const EXPORT_CONCURRENCY = 10;
+
 export async function exportSecrets(): Promise<{ name: string; value: string | undefined }[]> {
   const summaries = await listSecrets();
-  const out: { name: string; value: string | undefined }[] = [];
-  for (const s of summaries) {
-    const full = await getSecretValue(s.name);
-    out.push({ name: s.name, value: full.value });
+  const out: { name: string; value: string | undefined }[] = new Array(summaries.length);
+  let next = 0;
+  async function worker() {
+    while (next < summaries.length) {
+      const i = next++;
+      const full = await getSecretValue(summaries[i].name);
+      out[i] = { name: summaries[i].name, value: full.value };
+    }
   }
+  const workers = Array.from({ length: Math.min(EXPORT_CONCURRENCY, summaries.length) }, worker);
+  await Promise.all(workers);
   return out;
 }
 
