@@ -47,6 +47,7 @@ export function ImportSecretsDialog() {
       return;
     }
     setEntries(result.data);
+    e.target.value = "";
   }
 
   const existing = new Set(secrets.map((s) => s.name));
