@@ -32,5 +32,17 @@ export const updateSecretSchema = z.object({
   tags: z.record(z.string(), z.string()).optional(),
 });
 
+export const importEntrySchema = z.object({
+  name: secretName,
+  value: z.string().min(1, "Value is required"),
+});
+
+export const importSecretsSchema = z
+  .array(importEntrySchema)
+  .min(1, "File must contain at least one secret")
+  .max(500, "Import is limited to 500 secrets at a time");
+
+export type ImportEntry = z.infer<typeof importEntrySchema>;
+
 export type CreateSecretInput = z.infer<typeof createSecretSchema>;
 export type UpdateSecretInput = z.infer<typeof updateSecretSchema>;
