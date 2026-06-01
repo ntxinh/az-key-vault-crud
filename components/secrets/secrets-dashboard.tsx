@@ -1,10 +1,11 @@
 "use client";
 import { useMemo } from "react";
-import { useSecrets, useDeleteSecret } from "@/lib/queries/secrets";
+import { useSecrets, useDeleteSecret, fetchExport } from "@/lib/queries/secrets";
 import { useUiStore, type FilterTab } from "@/lib/store/ui";
 import { Button } from "@/components/ui/button";
 import { SecretsTable, statusOf } from "./secrets-table";
 import { CreateSecretDialog } from "./create-secret-dialog";
+import { ImportSecretsDialog } from "./import-secrets-dialog";
 import { SecretDetailDrawer } from "./secret-detail-drawer";
 import { DeletedSecretsPanel } from "./deleted-secrets-panel";
 import { useToasts } from "@/components/ui/toast";
@@ -19,7 +20,7 @@ const TABS: { key: FilterTab; label: string }[] = [
 
 export function SecretsDashboard() {
   const { data: secrets = [], isLoading, error } = useSecrets();
-  const { search, setSearch, filter, setFilter, selected, clearSelected, setCreateOpen } = useUiStore();
+  const { search, setSearch, filter, setFilter, selected, clearSelected, setCreateOpen, setImportOpen } = useUiStore();
   const del = useDeleteSecret();
   const push = useToasts((s) => s.push);
 
@@ -48,11 +49,32 @@ export function SecretsDashboard() {
     clearSelected();
   }
 
+  async function handleExport() {
+    if (!window.confirm("Export will download all secret VALUES in plaintext. Continue?")) return;
+    try {
+      const data = await fetchExport();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "secrets-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      push(`Exported ${data.length} secret(s)`);
+    } catch (e) {
+      push(e instanceof Error ? e.message : "Export failed", "error");
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-on-dark">Secrets</h1>
-        <Button onClick={() => setCreateOpen(true)}>+ New Secret</Button>
+        <div className="flex gap-3">
+          <Button variant="secondary" onClick={handleExport}>Export</Button>
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>Import</Button>
+          <Button onClick={() => setCreateOpen(true)}>+ New Secret</Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
@@ -98,6 +120,7 @@ export function SecretsDashboard() {
       )}
 
       <CreateSecretDialog />
+      <ImportSecretsDialog />
       <SecretDetailDrawer />
     </div>
   );
