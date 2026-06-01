@@ -2,7 +2,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { SecretSummary, DeletedSecretSummary } from "@/lib/api/types";
-import type { CreateSecretInput, UpdateSecretInput } from "@/lib/schemas/secret";
+import type { CreateSecretInput, UpdateSecretInput, ImportEntry } from "@/lib/schemas/secret";
+
+export type ImportResultItem = {
+  name: string;
+  action: "created" | "updated" | "error";
+  error?: string;
+};
+
+export type ImportResponse = {
+  results: ImportResultItem[];
+  summary: { created: number; updated: number; errors: number };
+};
+
+export type ExportEntry = { name: string; value: string | undefined };
 
 export const keys = {
   secrets: ["secrets"] as const,
@@ -86,5 +99,18 @@ export function usePurgeSecret() {
   return useMutation({
     mutationFn: (name: string) => api.delete(`deleted-secrets/${encodeURIComponent(name)}`).json(),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.deleted }),
+  });
+}
+
+export async function fetchExport(): Promise<ExportEntry[]> {
+  return api.get("secrets/export").json<ExportEntry[]>();
+}
+
+export function useImportSecrets() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (entries: ImportEntry[]) =>
+      api.post("secrets/import", { json: entries }).json<ImportResponse>(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.secrets }),
   });
 }
