@@ -8,6 +8,7 @@ type UiState = {
   selected: Set<string>;
   detailName: string | null;
   createOpen: boolean;
+  importOpen: boolean;
   revealed: Set<string>; // names whose value is currently shown
 
   setSearch: (s: string) => void;
@@ -17,6 +18,7 @@ type UiState = {
   openDetail: (name: string) => void;
   closeDetail: () => void;
   setCreateOpen: (open: boolean) => void;
+  setImportOpen: (open: boolean) => void;
   toggleRevealed: (name: string) => void;
 };
 
@@ -26,6 +28,7 @@ export const useUiStore = create<UiState>((set) => ({
   selected: new Set(),
   detailName: null,
   createOpen: false,
+  importOpen: false,
   revealed: new Set(),
 
   setSearch: (s) => set({ search: s }),
@@ -40,6 +43,7 @@ export const useUiStore = create<UiState>((set) => ({
   openDetail: (name) => set({ detailName: name }),
   closeDetail: () => set({ detailName: null, revealed: new Set() }),
   setCreateOpen: (open) => set({ createOpen: open }),
+  setImportOpen: (open) => set({ importOpen: open }),
   toggleRevealed: (name) =>
     set((st) => {
       const next = new Set(st.revealed);
