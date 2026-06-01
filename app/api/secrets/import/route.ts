@@ -4,8 +4,16 @@ import { toErrorResponse } from "@/lib/azure/errors";
 import { importSecretsSchema } from "@/lib/schemas/secret";
 
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Request body is not valid JSON", code: "ValidationError", status: 400 },
+      { status: 400 },
+    );
+  }
+  try {
     const parsed = importSecretsSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
