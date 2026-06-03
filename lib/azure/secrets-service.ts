@@ -1,5 +1,6 @@
 import "server-only";
 import { getSecretClient } from "./secret-client";
+import type { ImportEntry } from "@/lib/schemas/secret";
 
 export type SecretSummary = {
   name: string;
@@ -20,6 +21,12 @@ export type DeletedSecretSummary = {
   deletedOn: string | null;
   scheduledPurgeDate: string | null;
   recoveryId: string | null;
+};
+
+export type ImportResult = {
+  name: string;
+  action: "created" | "updated" | "error";
+  error?: string;
 };
 
 function iso(d: Date | undefined): string | null {
@@ -156,4 +163,41 @@ export async function recoverDeletedSecret(name: string): Promise<void> {
 export async function purgeDeletedSecret(name: string): Promise<void> {
   const client = getSecretClient();
   await client.purgeDeletedSecret(name);
+}
+
+const EXPORT_CONCURRENCY = 10;
+
+export async function exportSecrets(): Promise<{ name: string; value: string | undefined }[]> {
+  const summaries = await listSecrets();
+  const out: { name: string; value: string | undefined }[] = new Array(summaries.length);
+  let next = 0;
+  async function worker() {
+    while (next < summaries.length) {
+      const i = next++;
+      const full = await getSecretValue(summaries[i].name);
+      out[i] = { name: summaries[i].name, value: full.value };
+    }
+  }
+  const workers = Array.from({ length: Math.min(EXPORT_CONCURRENCY, summaries.length) }, worker);
+  await Promise.all(workers);
+  return out;
+}
+
+export async function importSecrets(entries: ImportEntry[]): Promise<ImportResult[]> {
+  const existing = new Set((await listSecrets()).map((s) => s.name));
+  const results: ImportResult[] = [];
+  for (const entry of entries) {
+    const action = existing.has(entry.name) ? "updated" : "created";
+    try {
+      await setSecret({ name: entry.name, value: entry.value });
+      results.push({ name: entry.name, action });
+    } catch (e) {
+      results.push({
+        name: entry.name,
+        action: "error",
+        error: e instanceof Error ? e.message : "Unknown error",
+      });
+    }
+  }
+  return results;
 }
